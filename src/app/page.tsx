@@ -14,8 +14,7 @@ import {
   Info,
   ShieldCheck,
   Calendar,
-  ArrowRight,
-  ChevronRight
+  ArrowRight
 } from "lucide-react";
 import { jsPDF } from "jspdf";
 
@@ -50,15 +49,6 @@ export default function Home() {
   const [searchType, setSearchType] = useState<"industry" | "company" | "product">("industry");
   const [language, setLanguage] = useState<"english" | "hindi" | "tamil">("english");
 
-  // Developer Configuration panel states
-  const [showConfig, setShowConfig] = useState(false);
-  const [foundryToken, setFoundryToken] = useState("");
-  const [foundryKbId, setFoundryKbId] = useState("");
-  const [llmProvider, setLlmProvider] = useState<"openai" | "azure">("openai");
-  const [llmApiKey, setLlmApiKey] = useState("");
-  const [azureEndpoint, setAzureEndpoint] = useState("");
-  const [azureDeployment, setAzureDeployment] = useState("");
-
   // Loading Steps State
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [loadingStep, setLoadingStep] = useState(0);
@@ -71,44 +61,6 @@ export default function Home() {
 
   // Active tooltips mapping (for touch support)
   const [activeTooltip, setActiveTooltip] = useState<string | null>(null);
-
-  // Load custom credentials from localStorage on mount
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      setFoundryToken(localStorage.getItem("mm_foundry_token") || "");
-      setFoundryKbId(localStorage.getItem("mm_foundry_kbid") || "");
-      setLlmProvider((localStorage.getItem("mm_llm_provider") as any) || "openai");
-      setLlmApiKey(localStorage.getItem("mm_llm_apikey") || "");
-      setAzureEndpoint(localStorage.getItem("mm_azure_endpoint") || "");
-      setAzureDeployment(localStorage.getItem("mm_azure_deployment") || "");
-    }
-  }, []);
-
-  const handleSaveKeys = () => {
-    localStorage.setItem("mm_foundry_token", foundryToken);
-    localStorage.setItem("mm_foundry_kbid", foundryKbId);
-    localStorage.setItem("mm_llm_provider", llmProvider);
-    localStorage.setItem("mm_llm_apikey", llmApiKey);
-    localStorage.setItem("mm_azure_endpoint", azureEndpoint);
-    localStorage.setItem("mm_azure_deployment", azureDeployment);
-    alert("API Configuration Saved Successfully!");
-  };
-
-  const handleClearKeys = () => {
-    localStorage.removeItem("mm_foundry_token");
-    localStorage.removeItem("mm_foundry_kbid");
-    localStorage.removeItem("mm_llm_provider");
-    localStorage.removeItem("mm_llm_apikey");
-    localStorage.removeItem("mm_azure_endpoint");
-    localStorage.removeItem("mm_azure_deployment");
-    setFoundryToken("");
-    setFoundryKbId("");
-    setLlmProvider("openai");
-    setLlmApiKey("");
-    setAzureEndpoint("");
-    setAzureDeployment("");
-    alert("API Configuration Cleared.");
-  };
 
   // Loading Checklist Steps
   const steps = [
@@ -146,16 +98,6 @@ export default function Home() {
     setStrategyResult(null);
     setShowDashboard(false);
 
-    // Build payload custom keys if available
-    const customKeysObj = (foundryToken || llmApiKey) ? {
-      foundryToken,
-      foundryKbId: foundryKbId || "default",
-      llmProvider,
-      llmApiKey,
-      azureEndpoint,
-      azureDeployment
-    } : undefined;
-
     try {
       const res = await fetch("/api/research", {
         method: "POST",
@@ -164,8 +106,7 @@ export default function Home() {
           query: query,
           type: searchType,
           language: language,
-          region: region,
-          customKeys: customKeysObj
+          region: region
         })
       });
 
@@ -182,7 +123,7 @@ export default function Home() {
 
     } catch (error) {
       console.error(error);
-      alert("Analysis failed. Please check your developer tokens if they are enabled.");
+      alert("Analysis failed. Please ensure the backend environment keys are configured.");
       setIsAnalyzing(false);
     }
   };
@@ -192,15 +133,6 @@ export default function Home() {
 
     setIsGeneratingStrategy(true);
     setStrategyResult(null);
-
-    const customKeysObj = (foundryToken || llmApiKey) ? {
-      foundryToken,
-      foundryKbId: foundryKbId || "default",
-      llmProvider,
-      llmApiKey,
-      azureEndpoint,
-      azureDeployment
-    } : undefined;
 
     try {
       const res = await fetch("/api/strategy", {
@@ -212,8 +144,7 @@ export default function Home() {
           competitors: analysisResult.competitors,
           opportunities: analysisResult.opportunities,
           language: language,
-          region: region,
-          customKeys: customKeysObj
+          region: region
         })
       });
 
@@ -521,107 +452,6 @@ export default function Home() {
               <Sparkles className="w-4 h-4" />
               Analyze Market
             </button>
-          </div>
-
-          {/* Developer Configuration Toggle */}
-          <div className="border-t border-white/10 pt-4">
-            <button
-              type="button"
-              onClick={() => setShowConfig(!showConfig)}
-              className="text-xs text-indigo-400 hover:text-indigo-300 font-semibold uppercase tracking-wider flex items-center gap-1.5 focus:outline-none cursor-pointer"
-            >
-              <span>⚙️ {showConfig ? "Hide" : "Show"} Developer Live API Keys (Real Data)</span>
-            </button>
-            {showConfig && (
-              <div className="mt-4 p-4 rounded-xl bg-white/5 border border-white/10 space-y-4 text-xs animate-spring-in">
-                <p className="text-slate-400">
-                  Enter your credentials below to bypass mock fallbacks and query real live data.
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="space-y-1">
-                    <label className="text-slate-400 font-medium">Foundry Bearer Token:</label>
-                    <input
-                      type="password"
-                      value={foundryToken}
-                      onChange={(e) => setFoundryToken(e.target.value)}
-                      placeholder="Bearer token"
-                      className="w-full p-2 bg-black/30 border border-white/10 rounded text-white focus:ring-1 focus:ring-indigo-500 focus:outline-none"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-slate-400 font-medium">Foundry KB ID:</label>
-                    <input
-                      type="text"
-                      value={foundryKbId}
-                      onChange={(e) => setFoundryKbId(e.target.value)}
-                      placeholder="marketmind-kb-01"
-                      className="w-full p-2 bg-black/30 border border-white/10 rounded text-white focus:ring-1 focus:ring-indigo-500 focus:outline-none"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-slate-400 font-medium">LLM Provider:</label>
-                    <select
-                      value={llmProvider}
-                      onChange={(e) => setLlmProvider(e.target.value as any)}
-                      className="w-full p-2 bg-slate-900 border border-white/10 rounded text-white cursor-pointer"
-                    >
-                      <option value="openai">OpenAI</option>
-                      <option value="azure">Azure OpenAI</option>
-                    </select>
-                  </div>
-                  <div className="space-y-1">
-                    <label className="text-slate-400 font-medium">LLM API Key:</label>
-                    <input
-                      type="password"
-                      value={llmApiKey}
-                      onChange={(e) => setLlmApiKey(e.target.value)}
-                      placeholder="sk-..."
-                      className="w-full p-2 bg-black/30 border border-white/10 rounded text-white focus:ring-1 focus:ring-indigo-500 focus:outline-none"
-                    />
-                  </div>
-                </div>
-                {llmProvider === "azure" && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 border-t border-white/5 pt-3">
-                    <div className="space-y-1">
-                      <label className="text-slate-400 font-medium">Azure Endpoint:</label>
-                      <input
-                        type="text"
-                        value={azureEndpoint}
-                        onChange={(e) => setAzureEndpoint(e.target.value)}
-                        placeholder="https://resource.openai.azure.com"
-                        className="w-full p-2 bg-black/30 border border-white/10 rounded text-white focus:ring-1 focus:ring-indigo-500 focus:outline-none"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <label className="text-slate-400 font-medium">Azure Deployment:</label>
-                      <input
-                        type="text"
-                        value={azureDeployment}
-                        onChange={(e) => setAzureDeployment(e.target.value)}
-                        placeholder="gpt-4o"
-                        className="w-full p-2 bg-black/30 border border-white/10 rounded text-white focus:ring-1 focus:ring-indigo-500 focus:outline-none"
-                      />
-                    </div>
-                  </div>
-                )}
-                <div className="flex justify-end gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={handleClearKeys}
-                    className="px-3 py-1.5 bg-rose-900/40 hover:bg-rose-900/60 border border-rose-500/20 text-rose-200 rounded font-semibold transition-all cursor-pointer"
-                  >
-                    Clear Keys
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleSaveKeys}
-                    className="px-3 py-1.5 bg-indigo-900/60 hover:bg-indigo-900/80 border border-indigo-500/30 text-indigo-200 rounded font-semibold transition-all cursor-pointer"
-                  >
-                    Save Configuration
-                  </button>
-                </div>
-              </div>
-            )}
           </div>
         </form>
       </section>
